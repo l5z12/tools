@@ -49,7 +49,7 @@ sqlparser = {version = "0.58", default-features = false, features = ["std", "ser
 sqlformat = "0.3"
 graphql-parser = "0.4"
 json-patch = "4"
-roxmltree = "0.20"
+roxmltree = "0.21"
 encoding_rs = "0.8"
 zip = { version = "8.6.0", default-features = false, features = ["aes-crypto", "deflate", "deflate-flate2-zlib-rs", "deflate64", "lzma"] }
 tar = "0.4"
@@ -59,8 +59,8 @@ ruzstd = "0.8"
 data-encoding = "2"
 bs58 = "0.5"
 quoted_printable = "0.5"
-aes-gcm = {version="0.10", default-features=false, features=["aes","alloc"]}
-chacha20poly1305 = {version="0.10", default-features=false, features=["alloc"]}
+aes-gcm = {version="0.11", default-features=false, features=["aes","alloc"]}
+chacha20poly1305 = {version="0.11", default-features=false, features=["alloc"]}
 aes = "0.9"
 cbc = {version="0.2", features=["alloc", "block-padding"]}
 ctr = "0.10"
@@ -84,7 +84,7 @@ whirlpool = "0.10"
 sm3 = "0.4"
 streebog = "0.11"
 gost94 = "0.10"
-tiger = "0.2"
+tiger = "0.3"
 crc32c = "0.6"
 xxhash-rust = { version = "0.8", features = ["xxh32", "xxh64", "xxh3"] }
 murmur3 = "0.5"
