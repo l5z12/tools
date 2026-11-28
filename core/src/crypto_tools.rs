@@ -22,11 +22,13 @@ fn transform(
     macro_rules! aead {
         ($ty:ty) => {{
             let cipher = <$ty>::new_from_slice(key).map_err(|_| "Invalid key length.")?;
+            let nonce: &aes_gcm::aead::Nonce<$ty> =
+                iv.try_into().map_err(|_| "Invalid nonce length.")?;
             let payload = Payload { msg: input, aad };
             if decrypt {
-                cipher.decrypt(iv.into(), payload)
+                cipher.decrypt(nonce, payload)
             } else {
-                cipher.encrypt(iv.into(), payload)
+                cipher.encrypt(nonce, payload)
             }
             .map_err(|_| "Authentication failed: check key, nonce, AAD and ciphertext.".to_string())
         }};
@@ -46,8 +48,7 @@ fn transform(
     match id {
         "crypto-aes-gcm" => match key.len() {
             16 => aead!(aes_gcm::Aes128Gcm),
-            // aes-gcm 0.10 requires its own compatible AES version.
-            24 => aead!(aes_gcm::AesGcm<aes_gcm::aes::Aes192,aes_gcm::aead::consts::U12>),
+            24 => aead!(aes_gcm::AesGcm<aes::Aes192, aes_gcm::aead::consts::U12>),
             32 => aead!(aes_gcm::Aes256Gcm),
             _ => Err("AES key must be 16, 24 or 32 bytes.".into()),
         },
