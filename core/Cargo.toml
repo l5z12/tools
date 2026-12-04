@@ -41,7 +41,7 @@ crc32fast = "1"
 semver = "1"
 shlex = "2"
 cron = "0.17"
-jsonschema = {version = "0.33", default-features = false}
+jsonschema = {version = "0.64", default-features = false}
 hmac = "0.13"
 x509-parser = "0.18"
 pem = "4"
