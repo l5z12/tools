@@ -46,7 +46,7 @@ hmac = "0.13"
 x509-parser = "0.18"
 pem = "4"
 sqlparser = {version = "0.58", default-features = false, features = ["std", "serde"]}
-sqlformat = "0.3"
+sqlformat = "0.5"
 graphql-parser = "0.4"
 json-patch = "4"
 roxmltree = "0.21"
