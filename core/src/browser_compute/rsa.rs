@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use crate::workbench::{code, file, option};
 use base64::{engine::general_purpose::STANDARD, Engine};
-use rand::rngs::OsRng;
-// RSA 0.9 requires its own compatible SHA-256 implementation.
-use rsa::sha2::Sha256;
+use rand::rngs::SysRng;
 use rsa::{
     pkcs8::{DecodePrivateKey, DecodePublicKey, EncodePrivateKey, EncodePublicKey, LineEnding},
     traits::PublicKeyParts,
-    Oaep, RsaPrivateKey, RsaPublicKey,
+    Oaep, PrivateKey, PublicKey,
 };
 use serde_json::{json, Value};
+use sha2::Sha256;
 
 fn rsa_payload(input: &str, opts: &Value, decrypt: bool) -> Result<Vec<u8>, String> {
     if decrypt
@@ -35,7 +34,7 @@ fn rsa_payload(input: &str, opts: &Value, decrypt: bool) -> Result<Vec<u8>, Stri
 }
 
 pub(super) fn keypair() -> Result<Value, String> {
-    let private = RsaPrivateKey::new(&mut OsRng, 2048).map_err(|e| e.to_string())?;
+    let private = PrivateKey::new(&mut SysRng, 2048).map_err(|e| e.to_string())?;
     let public = private
         .to_public_key()
         .to_public_key_pem(LineEnding::LF)
@@ -61,12 +60,12 @@ pub(super) fn execute(input: &str, opts: &Value) -> Result<Value, String> {
     crate::limits::check(raw.len(), 32768, "Key exceeds 32 KiB.")?;
     let payload = rsa_payload(input, opts, decrypt)?;
     if decrypt {
-        let key = RsaPrivateKey::from_pkcs8_pem(raw).map_err(|e| e.to_string())?;
-        if !(2048..=8192).contains(&key.n().bits()) {
+        let key = PrivateKey::from_pkcs8_pem(raw).map_err(|e| e.to_string())?;
+        if !(2048..=8192).contains(&key.n().bit_width()) {
             return Err("Use RSA keys from 2048 to 8192 bits.".into());
         }
         let output = key
-            .decrypt_blinded(&mut OsRng, Oaep::new::<Sha256>(), &payload)
+            .decrypt_blinded(&mut SysRng, Oaep::<Sha256>::new(), &payload)
             .map_err(|_| "RSA operation failed. Check the key and ciphertext.")?;
         let mut result = code(
             String::from_utf8(output.clone())
@@ -81,8 +80,8 @@ pub(super) fn execute(input: &str, opts: &Value) -> Result<Value, String> {
         result["files"] = json!([file("result.bin", "application/octet-stream", &output)]);
         Ok(result)
     } else {
-        let key = RsaPublicKey::from_public_key_pem(raw).map_err(|e| e.to_string())?;
-        if !(2048..=8192).contains(&key.n().bits()) {
+        let key = PublicKey::from_public_key_pem(raw).map_err(|e| e.to_string())?;
+        if !(2048..=8192).contains(&key.n().bit_width()) {
             return Err("Use RSA keys from 2048 to 8192 bits.".into());
         }
         if payload.len() > key.size() - 66 {
@@ -92,7 +91,7 @@ pub(super) fn execute(input: &str, opts: &Value) -> Result<Value, String> {
             ));
         }
         let output = key
-            .encrypt(&mut OsRng, Oaep::new::<Sha256>(), &payload)
+            .encrypt(&mut SysRng, Oaep::<Sha256>::new(), &payload)
             .map_err(|e| e.to_string())?;
         let envelope = serde_json::to_string_pretty(&json!({
             "version": 1,
@@ -104,7 +103,7 @@ pub(super) fn execute(input: &str, opts: &Value) -> Result<Value, String> {
         let mut result = code(envelope.clone(), "json");
         result["data"] = json!({
             "algorithm": "RSA-OAEP / SHA-256",
-            "keyBits": key.n().bits(),
+            "keyBits": key.n().bit_width(),
             "inputBytes": payload.len(),
             "ciphertextBytes": output.len(),
         });

@@ -219,7 +219,7 @@ pub fn run(id: &str, s: &str, o: &str) -> Option<Result<String, String>> {
                 let instance: Value = serde_json::from_str(s).map_err(|e| format!("Input: {e}"))?;
                 let validator =
                     jsonschema::validator_for(&schema).map_err(|e| format!("Schema: {e}"))?;
-                let errors=validator.iter_errors(&instance).take(100).map(|e|json!({"path":e.instance_path.to_string(),"schemaPath":e.schema_path.to_string(),"message":e.to_string()})).collect::<Vec<_>>();
+                let errors=validator.iter_errors(&instance).take(100).map(|e|json!({"path":e.instance_path().to_string(),"schemaPath":e.schema_path().to_string(),"message":e.to_string()})).collect::<Vec<_>>();
                 json!({"valid":errors.is_empty(),"errors":errors,"limit":100}).to_string()
             }
             "json-diff" => {

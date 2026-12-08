@@ -72,6 +72,7 @@ pub(super) fn verify(input: &str, opts: &Value) -> Result<Value, String> {
                 ),
                 _ => return Err("Unknown key format.".into()),
             }
+            .map_err(|e| e.to_string())?
         }
     };
     let mut validation = Validation::new(algorithm);
