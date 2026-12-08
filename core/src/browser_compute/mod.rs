@@ -4,7 +4,7 @@ mod rsa;
 mod svg;
 
 use crate::workbench::code;
-use rand::{rngs::OsRng, RngCore};
+use rand::{rngs::SysRng, TryRng};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -24,7 +24,9 @@ pub fn execute(id: &str, input: &str, bytes: &[u8], opts: &Value) -> Result<Valu
                 return Err("Requested count exceeds the tool limit.".into());
             }
             let mut random = vec![0; if id == "uuid" { count * 16 } else { count }];
-            OsRng.fill_bytes(&mut random);
+            SysRng
+                .try_fill_bytes(&mut random)
+                .map_err(|e| e.to_string())?;
             let output = if id == "uuid" {
                 random
                     .chunks_mut(16)

@@ -41,7 +41,7 @@ crc32fast = "1"
 semver = "1"
 shlex = "2"
 cron = "0.17"
-jsonschema = {version = "0.33", default-features = false}
+jsonschema = {version = "0.64", default-features = false}
 hmac = "0.13"
 x509-parser = "0.18"
 pem = "4"
@@ -92,9 +92,9 @@ sevenz-rust2 = { version = "0.24.0", default-features = false, features = ["aes2
 rars = "=0.9.4"
 cpp_demangle = "0.5.1"
 msvc-demangler = "0.11"
-jsonwebtoken = { version = "11.0", default-features = false, features = ["rust_crypto", "use_pem"] }
-rsa = { version = "0.9", features = ["sha2", "pem"] }
-rand = { version = "0.8", default-features = false, features = ["std_rng"] }
+jsonwebtoken = { version = "12.0", default-features = false, features = ["rust_crypto", "use_pem"] }
+rsa = "0.10"
+rand = { version = "0.10", default-features = false, features = ["sys_rng"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp"] }
 oxvg_optimiser = "0.0.5"
 oxvg_ast = { version = "0.0.5", features = ["parse", "roxmltree"] }
@@ -104,9 +104,7 @@ rqrr = { version = "0.10.1", default-features = false }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.3", features = ["wasm_js"] }
-
-[target.wasm32-unknown-unknown.dependencies]
-getrandom02 = { version = "0.2", package = "getrandom", features = ["js"] }
+getrandom04 = { version = "0.4", package = "getrandom", features = ["wasm_js"] }
 
 [profile.release]
 opt-level = "s"
