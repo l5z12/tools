@@ -32,7 +32,7 @@ url = "2"
 csv = "1"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 unicode-segmentation = "1"
-qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+qrcode = { version = "0.15", default-features = false, features = ["svg"] }
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 serde_yaml_ng = "0.10"
 toml = "0.9"
