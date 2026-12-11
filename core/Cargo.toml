@@ -55,7 +55,7 @@ zip = { version = "8.6.0", default-features = false, features = ["aes-crypto", "
 tar = "0.4"
 flate2 = {version = "1", default-features = false, features = ["rust_backend"]}
 brotli = "9"
-ruzstd = "0.8"
+ruzstd = "0.9"
 data-encoding = "2"
 bs58 = "0.5"
 quoted_printable = "0.5"
