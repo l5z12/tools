@@ -19,6 +19,8 @@ import {
 import { referenceInputChanged, isReferenceBrowser } from "./references";
 let suiteResult: SuiteResult | null = null;
 import { configureDirectory } from "./ui/directory";
+import { installCustomDropdowns, syncDropdowns } from "./ui/dropdown";
+import { installFilePickers, syncFilePickers } from "./ui/file-picker";
 import { TextDrafts } from "./ui/drafts";
 import { updatePageMetadata } from "./ui/page-metadata";
 import { toolPath } from "./lib/site";
@@ -75,6 +77,36 @@ const drafts = new TextDrafts();
 let clearedText: string | undefined;
 let linkFeedback: ReturnType<typeof setTimeout> | undefined;
 let copyFeedback: ReturnType<typeof setTimeout> | undefined;
+let stackedLayout = false;
+function updateLayoutState(): void {
+  const grid = document.getElementById("workspace-grid");
+  const button = document.getElementById(
+    "layout-toggle",
+  ) as HTMLButtonElement | null;
+  if (grid) grid.dataset.layout = stackedLayout ? "stacked" : "split";
+  if (button) {
+    button.setAttribute("aria-pressed", String(stackedLayout));
+    button.textContent = stackedLayout ? t("splitLayout") : t("stackLayout");
+  }
+}
+function updateLimitsSummary(): void {
+  const disclosure = document.getElementById("limits-disclosure");
+  const summary = document.getElementById("limits-summary");
+  const bypassed = formBypassLimits();
+  if (disclosure) disclosure.dataset.bypass = bypassed ? "true" : "false";
+  if (summary)
+    summary.textContent = bypassed
+      ? t("safetyLimitsBypassed")
+      : t("safetyLimits");
+}
+function setEngineStatus(
+  state: "loading" | "ready" | "error",
+  text: string,
+): void {
+  const status = $("engine-status");
+  status.textContent = text;
+  status.dataset.state = state;
+}
 function updateFileLimitLabel(): void {
   const fileLabel =
     document.querySelector<HTMLLabelElement>('label[for="file"]');
@@ -194,7 +226,7 @@ function startWorker() {
   worker.onmessage = ({ data }) => {
     if (data.ready) {
       ready = true;
-      $("engine-status").textContent = t("readyLocal");
+      setEngineStatus("ready", t("readyLocal"));
       updateRunState();
       if (current && isReferenceBrowser(current.id) && !busy) execute();
       return;
@@ -202,7 +234,7 @@ function startWorker() {
     if (data.fatal) {
       console.error("WebAssembly initialization failed:", data.fatal);
       ready = false;
-      $("engine-status").textContent = t("unableToLoad");
+      setEngineStatus("error", t("unableToLoad"));
       fail(t("wasmFailed"));
       return;
     }
@@ -212,7 +244,7 @@ function startWorker() {
   };
   worker.onerror = () => {
     ready = false;
-    $("engine-status").textContent = t("unableToLoad");
+    setEngineStatus("error", t("unableToLoad"));
     fail(t("workerFailed"));
   };
 }
@@ -269,17 +301,32 @@ function select(id: string): void {
   clearResult();
   $("tool-title").textContent = localizedTool(current).name;
   $("description").textContent = localizedTool(current).description;
-  $("tool-category").textContent =
-    current.tags?.map((t) => "#" + t).join(" ") ?? "";
+  const category = $("tool-category");
+  category.replaceChildren();
+  for (const tag of current.tags ?? []) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tag-chip";
+    btn.dataset.tag = tag;
+    btn.textContent = `#${tag}`;
+    category.append(btn);
+  }
   $("input").value = draft?.input ?? current.sample;
   $("input").rows =
     ["Text", "Encoding", "Data", "Developer"].includes(current.group) ||
     ["markdown-preview", "html-preview", "line-diff", "jwt-decode"].includes(
       current.id,
     )
-      ? 7
-      : 2;
+      ? 11
+      : 3;
   $("option").value = draft?.option ?? current.option;
+  $("option").rows =
+    current.option.includes("\n") ||
+    ["line-diff", "json-merge", "url-builder", "find-replace"].includes(
+      current.id,
+    )
+      ? 4
+      : 1;
   $("option-label").textContent =
     localizedTool(current).optionLabel || t("options");
   $("option-field").hidden = !current.optionLabel;
@@ -321,7 +368,15 @@ function select(id: string): void {
     : "";
   document.querySelector<HTMLLabelElement>('label[for="input"]')!.textContent =
     isReferenceBrowser(current.id) ? t("searchReference") : t("input");
+  const suitePaneHeader = document.getElementById("suite-pane-header");
+  const textHeader = document.querySelector<HTMLElement>(".field-header")!;
+  if (suitePaneHeader) suitePaneHeader.hidden = !textHeader.hidden;
   $("tool-form").hidden = false;
+  const workspaceGrid = document.getElementById("workspace-grid");
+  if (workspaceGrid) {
+    workspaceGrid.dataset.inputMode =
+      $("input").hidden && current.id !== "python-runner" ? "compact" : "split";
+  }
   updatePageMetadata(current);
   document
     .querySelectorAll<HTMLElement>("[data-tool]")
@@ -330,6 +385,8 @@ function select(id: string): void {
     );
   updateInputSummary();
   directory.visit(current.id);
+  syncDropdowns();
+  syncFilePickers();
 }
 async function execute() {
   updateInputSummary();
@@ -449,6 +506,7 @@ $("example").onclick = () => {
   $("option").value = current.option;
   (document.getElementById("unit-select") as HTMLSelectElement).value =
     current.option;
+  syncDropdowns();
   invalidate();
 };
 $("clear").onclick = () => {
@@ -481,8 +539,16 @@ $("input").oninput = () => {
 $("option").oninput = invalidate;
 document.getElementById("bypass-limits")!.onchange = () => {
   updateFileLimitLabel();
+  updateLimitsSummary();
   invalidate();
 };
+const layoutToggle = document.getElementById("layout-toggle");
+if (layoutToggle) {
+  layoutToggle.onclick = () => {
+    stackedLayout = !stackedLayout;
+    updateLayoutState();
+  };
+}
 $("file").onchange = () => {
   invalidate();
   loadAnimationFiles();
@@ -618,6 +684,8 @@ function applyLocaleChrome(): void {
   $("language").textContent = languageButtonLabel();
   $("theme").textContent = themeButtonLabel(theme);
   updateFileLimitLabel();
+  updateLimitsSummary();
+  updateLayoutState();
   updateRunState();
   updateInputSummary();
   if (current) {
@@ -645,8 +713,10 @@ function applyLocaleChrome(): void {
     $("copy").textContent = t("copy");
   updatePageMetadata(current);
   directory.refresh();
-  if (ready) $("engine-status").textContent = t("readyLocal");
-  else $("engine-status").textContent = t("gettingReady");
+  if (ready) setEngineStatus("ready", t("readyLocal"));
+  else setEngineStatus("loading", t("gettingReady"));
+  syncDropdowns();
+  syncFilePickers();
   if ($("error").hidden && $("empty-result").hidden && $("output").value)
     $("result-status").textContent = t("doneBytes", {
       n: formatNumber(new TextEncoder().encode($("output").value).length),
@@ -679,6 +749,8 @@ $("language").onclick = () => {
 ensureLocale();
 applyTheme();
 applyLocaleChrome();
+installCustomDropdowns();
+installFilePickers();
 readRoute();
 startWorker();
 if (document.modelContext?.registerTool) {

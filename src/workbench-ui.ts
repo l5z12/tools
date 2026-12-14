@@ -124,7 +124,7 @@ export function configureSuite(
   document.getElementById("input")!.hidden = hide;
   document.querySelector<HTMLElement>(".field-header")!.hidden = hide;
   if (localized.help) {
-    if (localized.help.length > 240) {
+    if (localized.help.length > 100) {
       const help = element("details");
       help.className = "usage-help";
       const body = element("p", localized.help);
@@ -151,45 +151,66 @@ export function configureSuite(
     clear.type = "button";
     clear.className = "link-button";
     clear.dataset.clearFile = "";
+    clear.hidden = true;
+    const syncClear = () => {
+      clear.hidden = !picker.files?.length && !picker.value;
+    };
+    picker.addEventListener("change", syncClear);
     clear.onclick = () => {
       picker.value = "";
+      syncClear();
       picker.dispatchEvent(new Event("change", { bubbles: true }));
       invalidate();
     };
     container.append(clear);
   }
   if (id === "hash-workbench") configureHashes(container, onChange);
-  for (const f of localized.fields) {
-    const label = element("label", f.label);
-    label.htmlFor = "suite-" + f.key;
-    let input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-    if (f.choices) {
-      input = element("select");
-      f.choices.forEach((c) => {
-        const option = element("option", choiceLabel(c));
-        option.value = c;
-        input.append(option);
-      });
-    } else if (f.type === "textarea") {
-      input = element("textarea");
-      input.rows = 4;
-      input.spellcheck = false;
-    } else {
-      input = element("input");
-      input.type = f.type ?? "text";
-      if (f.type === "checkbox") input.checked = f.value === "true";
+  if (localized.fields.length) {
+    const grid = element("div");
+    grid.className = "suite-fields";
+    const nonCheckboxCount = localized.fields.filter(
+      (field) => field.type !== "checkbox",
+    ).length;
+    for (const f of localized.fields) {
+      const label = element("label", f.label);
+      label.htmlFor = "suite-" + f.key;
+      let input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+      if (f.choices) {
+        input = element("select");
+        f.choices.forEach((c) => {
+          const option = element("option", choiceLabel(c));
+          option.value = c;
+          input.append(option);
+        });
+      } else if (f.type === "textarea") {
+        input = element("textarea");
+        input.rows = 3;
+        input.spellcheck = false;
+      } else {
+        input = element("input");
+        input.type = f.type ?? "text";
+        if (f.type === "checkbox") input.checked = f.value === "true";
+      }
+      input.id = "suite-" + f.key;
+      input.dataset.key = f.key;
+      input.value = f.value ?? "";
+      input.autocomplete = "off";
+      if (f.type === "checkbox") {
+        label.className = "suite-checkbox";
+        label.prepend(input);
+        grid.append(label);
+      } else {
+        const fieldWrap = element("div");
+        fieldWrap.className =
+          f.type === "textarea" || nonCheckboxCount === 1
+            ? "suite-field suite-field-full"
+            : "suite-field";
+        fieldWrap.dataset.suiteField = f.key;
+        fieldWrap.append(label, input);
+        grid.append(fieldWrap);
+      }
     }
-    input.id = "suite-" + f.key;
-    input.dataset.key = f.key;
-    input.value = f.value ?? "";
-    input.autocomplete = "off";
-    if (f.type === "checkbox") {
-      label.className = "suite-checkbox";
-      label.prepend(input);
-      container.append(label);
-    } else {
-      container.append(label, input);
-    }
+    container.append(grid);
   }
   if (id === "browser-fingerprint") configureFingerprintProfile(container);
   if (id === "archive-workbench") configureArchives(container, onChange);

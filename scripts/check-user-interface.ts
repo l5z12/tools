@@ -79,12 +79,67 @@ assert.equal(
 input.focus();
 press("Enter");
 assert.deepEqual(selected, ["json-format"]);
-assert.equal((get("index") as unknown as HTMLDetailsElement).open, false);
+assert.equal((get("index") as unknown as HTMLDetailsElement).open, true);
+
+// Command palette: open via trigger, filter, navigate, and select with Enter.
+const palette = get("command-palette");
+const paletteInput = get("palette-input") as unknown as HTMLInputElement;
+assert.equal(palette.hidden, true);
+get("palette-trigger").click();
+assert.equal(palette.hidden, false);
+paletteInput.value = "json";
+paletteInput.dispatchEvent(new window.Event("input") as unknown as Event);
+assert.equal(
+  get("palette-list")
+    .querySelector('[role="option"]')
+    ?.getAttribute("data-palette-tool"),
+  "json-format",
+);
+paletteInput.value = "sql-runner";
+paletteInput.dispatchEvent(new window.Event("input") as unknown as Event);
+assert.ok(
+  get("palette-list").querySelector('[data-palette-tool="sql-runner"]'),
+);
+paletteInput.dispatchEvent(
+  new window.KeyboardEvent("keydown", {
+    key: "Enter",
+    bubbles: true,
+  }) as unknown as Event,
+);
+assert.deepEqual(selected, ["json-format", "sql-runner"]);
+assert.equal(palette.hidden, true);
+
+// Command palette: Ctrl+K opens and Escape closes.
+window.document.dispatchEvent(
+  new window.KeyboardEvent("keydown", {
+    key: "k",
+    ctrlKey: true,
+    bubbles: true,
+  }),
+);
+assert.equal(palette.hidden, false);
+paletteInput.dispatchEvent(
+  new window.KeyboardEvent("keydown", {
+    key: "Escape",
+    bubbles: true,
+  }) as unknown as Event,
+);
+assert.equal(palette.hidden, true);
+
+// Sidebar toggle collapses and expands cleanly on desktop.
+const shell = get("app-shell");
+assert.equal(shell.dataset.sidebarCollapsed, "false");
+get("sidebar-toggle").click();
+assert.equal(shell.dataset.sidebarCollapsed, "true");
+assert.equal(get("sidebar-toggle").getAttribute("aria-expanded"), "false");
+get("sidebar-toggle").click();
+assert.equal(shell.dataset.sidebarCollapsed, "false");
+
 input.value = "there-is-no-such-tool";
 input.dispatchEvent(new window.Event("input") as unknown as Event);
 assert.equal(get("no-results").hidden, false);
 press("Enter");
-assert.equal(selected.length, 1);
+assert.equal(selected.length, 2);
 get("clear-search").click();
 assert.equal(get("no-results").hidden, true);
 input.focus();
@@ -106,6 +161,28 @@ assert.equal(
   0,
   "Tool usage and drafts must not be persisted.",
 );
+// Sidebar resizer: keyboard arrows resize, Home clamps to min, double-click resets.
+const resizer = get("sidebar-resizer");
+assert.equal(resizer.getAttribute("aria-valuenow"), "264");
+resizer.dispatchEvent(
+  new window.KeyboardEvent("keydown", {
+    key: "ArrowRight",
+    bubbles: true,
+  }) as unknown as Event,
+);
+assert.equal(resizer.getAttribute("aria-valuenow"), "280");
+assert.equal(shell.style.getPropertyValue("--sidebar-w"), "280px");
+resizer.dispatchEvent(
+  new window.KeyboardEvent("keydown", {
+    key: "Home",
+    bubbles: true,
+  }) as unknown as Event,
+);
+assert.equal(resizer.getAttribute("aria-valuenow"), "200");
+resizer.dispatchEvent(
+  new window.MouseEvent("dblclick", { bubbles: true }) as unknown as Event,
+);
+assert.equal(resizer.getAttribute("aria-valuenow"), "264");
 console.log(
-  "User interface passed: compact tags, visible selections, search navigation, empty results, recent tools, and bounded in-memory drafts.",
+  "User interface passed: persistent resizable sidebar, command palette, compact tags, visible selections, search navigation, empty results, recent tools, and bounded in-memory drafts.",
 );

@@ -246,6 +246,7 @@ export function renderWorkbenchView(
   if (resultFiles.length) {
     const downloads = element("div");
     downloads.className = "suite-downloads";
+    let hasPreview = false;
     resultFiles.forEach((f, i) => {
       const binary = "bytes" in f;
       const u = binary
@@ -261,6 +262,7 @@ export function renderWorkbenchView(
       a.href = u;
       a.download = f.name;
       if (f.mime.startsWith("image/") && (i < 24 || resultFiles.length < 25)) {
+        hasPreview = true;
         const img = element("img");
         img.src = u;
         img.alt = f.name;
@@ -268,6 +270,7 @@ export function renderWorkbenchView(
         block.append(img);
       }
       if (f.mime.startsWith("audio/") || f.mime.startsWith("video/")) {
+        hasPreview = true;
         const player = element(f.mime.startsWith("audio/") ? "audio" : "video");
         player.controls = true;
         player.preload = "metadata";
@@ -284,6 +287,9 @@ export function renderWorkbenchView(
       block.append(a);
       downloads.append(block);
     });
+    if (resultFiles.length === 1 && !hasPreview) {
+      downloads.classList.add("suite-downloads-single");
+    }
     container.append(downloads);
   }
   if (
