@@ -54,14 +54,26 @@ export function configureArchives(
   const pickerLabel = container.querySelector<HTMLLabelElement>(
     'label[for="suite-file"]',
   )!;
-  container.insertBefore(
-    container.querySelector('label[for="suite-mode"]')!,
-    pickerLabel,
-  );
-  container.insertBefore(mode, pickerLabel);
+  const modeWrap = mode.closest<HTMLElement>(".suite-field");
+  if (modeWrap) {
+    modeWrap.classList.add("suite-field-full");
+    container.insertBefore(modeWrap, pickerLabel);
+  } else {
+    container.insertBefore(
+      container.querySelector('label[for="suite-mode"]')!,
+      pickerLabel,
+    );
+    container.insertBefore(mode, pickerLabel);
+  }
+  const fieldsGrid = container.querySelector<HTMLElement>(".suite-fields");
+  if (fieldsGrid) {
+    container.insertBefore(builder, fieldsGrid);
+    container.insertBefore(browser, fieldsGrid);
+  }
   const description = node("p");
+  description.className = "archive-hint";
   description.setAttribute("role", "status");
-  container.insertBefore(description, builder);
+  container.append(description);
   const update = () => {
     const action = mode.value;
     const writing = action === "create" || action === "repack";
@@ -103,6 +115,8 @@ export function configureArchives(
         container.querySelector<HTMLLabelElement>(
           `label[for="${input.id}"]`,
         )!.hidden = !visible;
+        const wrap = input.closest<HTMLElement>(".suite-field");
+        if (wrap) wrap.hidden = !visible;
       }
     }
     picker.multiple = action === "create";
@@ -136,8 +150,14 @@ function setupBuilder(
   changed: () => void,
 ): HTMLElement {
   const { wrapper, controls, status, list } = panel();
+  const clearBtn = button(t("clearArchiveFiles"), () => {
+    state.sources = [];
+    render();
+    changed();
+  });
   const render = () => {
     list.replaceChildren();
+    clearBtn.hidden = state.sources.length === 0;
     status.textContent = t("archiveFilesBytes", {
       n: formatNumber(state.sources.length),
       bytes: formatNumber(
@@ -216,11 +236,7 @@ function setupBuilder(
   };
   controls.append(
     button(t("addFolder"), () => folder.click()),
-    button(t("clearArchiveFiles"), () => {
-      state.sources = [];
-      render();
-      changed();
-    }),
+    clearBtn,
     folder,
   );
   render();

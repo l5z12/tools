@@ -19,22 +19,25 @@ import { contentSecurityPolicy } from "../lib/security";
     <script is:inline src="/theme.js"></script>
   </head>
   <body>
-    <main class="page">
-      <p class="muted mono">404 / L5Z12 Tools</p>
-      <hr class="rule" />
-      <h1 class="view-title">Page not found</h1>
-      <p>
-        This tool link is unavailable. Search the directory to find what you
-        need.
-      </p>
-      <a href="/">Browse all tools →</a>
+    <main class="not-found-page">
+      <div class="not-found-card">
+        <span class="catalog-pill mono">404 · L5Z12 Tools</span>
+        <h1 class="view-title">Page not found</h1>
+        <p>
+          This tool link is unavailable. Search the directory to find what you
+          need.
+        </p>
+        <a class="primary" href="/">
+          Browse all tools →
+        </a>
+      </div>
     </main>
     <script is:inline>
       try {
         if (document.documentElement.lang === "zh-CN") {
           document.title = "页面不存在 — L5Z12 Tools";
           document.querySelector("h1").textContent = "页面不存在";
-          document.querySelector("main p:not(.muted)").textContent =
+          document.querySelector("main p").textContent =
             "该工具链接不可用。请到目录中搜索你需要的工具。";
           document.querySelector("main a").textContent = "浏览全部工具 →";
         }

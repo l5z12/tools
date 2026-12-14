@@ -2,6 +2,7 @@
 import type { MessageKey } from "./messages";
 import { t } from "./messages";
 import { localizedTool } from "./catalog";
+import { categoryLabel } from "../ui/categories";
 import type { Tool } from "../lib/tool-types";
 
 function varsFromDataset(el: HTMLElement): Record<string, string> | undefined {
@@ -47,13 +48,24 @@ export function applyDocumentMessages(root: ParentNode = document): void {
 
 export function applyLocalizedCatalog(tools: Tool[]): void {
   const byId = new Map(tools.map((tool) => [tool.id, tool]));
+  for (const group of document.querySelectorAll<HTMLElement>(
+    "[data-nav-group]",
+  )) {
+    const label = group.querySelector<HTMLElement>(".nav-group-name");
+    if (label && group.dataset.navGroup) {
+      label.textContent = categoryLabel(group.dataset.navGroup);
+    }
+  }
   for (const row of document.querySelectorAll<HTMLElement>("[data-tool-row]")) {
     const tool = byId.get(row.dataset.toolRow ?? "");
     if (!tool) continue;
     const localized = localizedTool(tool);
     const link = row.querySelector("a");
     const description = row.querySelector("p");
-    if (link) link.textContent = localized.name;
+    if (link) {
+      link.textContent = localized.name;
+      link.title = localized.description;
+    }
     if (description) description.textContent = localized.description;
   }
   for (const link of document.querySelectorAll<HTMLAnchorElement>(

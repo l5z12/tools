@@ -13,7 +13,7 @@ const choicesZh: Record<string, string> = {
   create: "创建",
   inspect: "查看",
   test: "测试",
-  extract: "解压",
+  extract: "解包",
   repack: "重新打包",
   compress: "压缩",
   decompress: "解压",

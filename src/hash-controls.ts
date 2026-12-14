@@ -100,6 +100,8 @@ export function configureHashes(
     actions.append(button);
   }
   fieldset.append(legend, actions, status);
+  const groupGrid = document.createElement("div");
+  groupGrid.className = "hash-groups";
   for (const category of new Set(
     hashAlgorithms.map((algorithm) => algorithm.category),
   )) {
@@ -122,8 +124,9 @@ export function configureHashes(
     }
     groups.push({ summary, inputs, category });
     details.append(summary, choices);
-    fieldset.append(details);
+    groupGrid.append(details);
   }
+  fieldset.append(groupGrid);
   fieldset.addEventListener("change", () => updateHashes(fieldset));
   select(popularHashes);
   container.append(fieldset);

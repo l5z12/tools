@@ -42,7 +42,10 @@ function selectControl(
     select.append(option);
   }
   select.value = initial;
-  parent.append(label, select);
+  const field = document.createElement("div");
+  field.className = "output-format-field";
+  field.append(label, select);
+  parent.append(field);
   return select;
 }
 
