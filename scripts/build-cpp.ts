@@ -42,7 +42,7 @@ const assets = [
   },
   {
     name: "LICENSE.musl.txt",
-    url: "https://git.musl-libc.org/cgit/musl/plain/COPYRIGHT?h=v1.1.22",
+    url: "https://raw.githubusercontent.com/WebAssembly/wasi-libc/320054e84f8f2440def3b1c8700cedb8fd697bf8/libc-top-half/musl/COPYRIGHT",
     sha256: "a3ae1b9fc5d4938f5734734383b9813d27a5652df23010c6f9d4c5419b239a41",
   },
 ];
