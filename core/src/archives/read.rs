@@ -104,7 +104,8 @@ pub fn explore(bytes: &[u8], options: &Value) -> Result<Value, String> {
                         .unix_mode()
                         .map(|m| m & 0o170000 != 0o120000)
                         .unwrap_or(true);
-                job.accept(entry.name(), entry.size(), regular, &mut std::io::empty())?;
+                let name = entry.name().map_err(|e| e.to_string())?;
+                job.accept(&name, entry.size(), regular, &mut std::io::empty())?;
             } else {
                 let mut entry = if password.is_empty() {
                     archive.by_index(index)
@@ -117,7 +118,7 @@ pub fn explore(bytes: &[u8], options: &Value) -> Result<Value, String> {
                         .unix_mode()
                         .map(|m| m & 0o170000 != 0o120000)
                         .unwrap_or(true);
-                let name = entry.name().to_owned();
+                let name = entry.name().map_err(|e| e.to_string())?.into_owned();
                 let size = entry.size();
                 job.accept(&name, size, regular, &mut entry)?;
             }
