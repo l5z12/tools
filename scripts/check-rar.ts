@@ -200,8 +200,8 @@ for (const [name, archivePassword] of [
   ["ppmd/ppmd_lorem_rar300.rar", ""],
   ["ppmd/ppmd_solid_rar300.rar", ""],
   ["encrypted/header_rar420_password.rar", "password"],
-  ["encrypted/rar4_junrar_file_content_encrypted_unicode.rar", "test"],
-  ["encrypted/rar4_sharpcompress_files_only.rar", "test"],
+  ["encrypted/rar4_unicode_name_encrypted.rar", "test"],
+  ["encrypted/rar4_encrypted_files_and_dirs.rar", "test"],
 ]) {
   const path = join(fixtureRoot, name);
   const bytes = await readFile(path);
