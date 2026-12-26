@@ -157,7 +157,7 @@ fn encode_rar(
             .add_bytes(
                 entry.name.as_bytes().to_vec(),
                 entry.bytes.clone(),
-                Some(0),
+                Some(rars::Timestamp::from_unix_seconds(0)),
                 Some(0o644),
             )
             .map_err(|e| e.to_string())?;
