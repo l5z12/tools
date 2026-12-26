@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { mediaTools } from "../src/lib/media-tools";
 import { planMedia, type MediaInfo } from "../src/media/plan";
 import type { SuiteOptions } from "../src/workbench-types";
@@ -19,22 +20,15 @@ type Core = {
     unlink(path: string): void;
   };
 };
-// The shipped core targets a browser worker. Supply its URL environment while
-// loading the exact WASM bytes locally; no network or replacement codec is used.
-Object.assign(globalThis, {
-  self: globalThis,
-  location: { href: "http://localhost/ffmpeg-core.js" },
-});
-const require = createRequire(import.meta.url);
-const createCore = require("@ffmpeg/core") as (options: {
-  wasmBinary: Uint8Array;
-  mainScriptUrlOrBlob: string;
-}) => Promise<Core>;
+// Load the exact shipped ESM core and WASM assets locally; no network or
+// replacement codec is used.
+const coreUrl = pathToFileURL(resolve("public/ffmpeg/ffmpeg-core.js")).href;
+const wasmUrl = pathToFileURL(resolve("public/ffmpeg/ffmpeg-core.wasm")).href;
+const { default: createCore } = (await import(coreUrl)) as {
+  default: (options?: { mainScriptUrlOrBlob?: string }) => Promise<Core>;
+};
 const coreOptions = {
-  wasmBinary: await readFile("public/ffmpeg/ffmpeg-core.wasm"),
-  mainScriptUrlOrBlob:
-    "http://localhost/ffmpeg-core.js#" +
-    btoa(JSON.stringify({ wasmURL: "http://localhost/ffmpeg-core.wasm" })),
+  mainScriptUrlOrBlob: `${coreUrl}#${btoa(JSON.stringify({ wasmURL: wasmUrl }))}`,
 };
 let core = await createCore({ ...coreOptions });
 let logs: string[] = [];
